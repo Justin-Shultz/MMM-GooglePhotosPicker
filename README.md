@@ -9,6 +9,8 @@ which broke the older Google Photos modules. This module uses Google's
 Google's own picker (an album's **Select all** works), and the module downloads them to the mirror.
 Pick once and they stay; come back whenever you want to add more.
 
+![The setup page, where you connect Google Photos and add photos](docs/example.png)
+
 ## Features
 
 - Full-screen background slideshow behind your other modules.
