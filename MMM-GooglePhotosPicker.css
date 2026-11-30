@@ -1,0 +1,121 @@
+/* MMM-GooglePhotosPicker — background slideshow.
+ * Override these variables in css/custom.css.
+ */
+:root {
+	--gpp-progress-height: 4px;
+	--gpp-progress-color: rgb(255 255 255 / 55%);
+	--gpp-progress-track: transparent;
+	--gpp-caption-size: 1.1rem;
+	--gpp-caption-color: rgb(255 255 255 / 80%);
+}
+
+/* The fullscreen_below region has no size of its own; pin the slideshow to the viewport. */
+.MMM-GooglePhotosPicker .gpp {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	background: #000;
+}
+
+.gpp__layer {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0;
+	will-change: opacity, transform;
+}
+
+.gpp--contain .gpp__layer {
+	object-fit: contain;
+}
+
+.gpp__layer--active {
+	opacity: 1;
+	z-index: 1;
+}
+
+/* fade */
+.gpp--fade .gpp__layer {
+	transition: opacity var(--gpp-transition) ease-in-out;
+}
+
+/* slide: new photo comes in from the right, old one leaves to the left */
+.gpp--slide .gpp__layer {
+	opacity: 1;
+	transform: translateX(100%);
+	transition: transform var(--gpp-transition) ease-in-out;
+}
+
+.gpp--slide .gpp__layer--active {
+	transform: translateX(0);
+}
+
+.gpp--slide .gpp__layer:not(.gpp__layer--active) {
+	transform: translateX(-100%);
+}
+
+/* zoom: fades in while settling from a slight zoom */
+.gpp--zoom .gpp__layer {
+	transform: scale(1.08);
+	transition: opacity var(--gpp-transition) ease-in-out, transform calc(var(--gpp-transition) * 2) ease-out;
+}
+
+.gpp--zoom .gpp__layer--active {
+	transform: scale(1);
+}
+
+/* none */
+.gpp--none .gpp__layer {
+	transition: none;
+}
+
+.gpp__dim {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	background: rgb(0 0 0 / var(--gpp-dim));
+	pointer-events: none;
+}
+
+.gpp__caption {
+	position: absolute;
+	z-index: 3;
+	max-width: 40vw;
+	font-size: var(--gpp-caption-size);
+	color: var(--gpp-caption-color);
+	text-shadow: 0 1px 4px rgb(0 0 0 / 80%);
+	line-height: 1.3;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.gpp__caption--top-left { top: 1rem; left: 1.4rem; }
+.gpp__caption--top-center { top: 1rem; left: 50%; transform: translateX(-50%); }
+.gpp__caption--top-right { top: 1rem; right: 1.4rem; }
+.gpp__caption--bottom-left { bottom: 1.2rem; left: 1.4rem; }
+.gpp__caption--bottom-center { bottom: 1.2rem; left: 50%; transform: translateX(-50%); }
+.gpp__caption--bottom-right { bottom: 1.2rem; right: 1.4rem; }
+
+/* Thin, unlabeled progress bar along the bottom edge of the screen. */
+.gpp-progress {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 10000;
+	height: var(--gpp-progress-height);
+	background: var(--gpp-progress-track);
+	pointer-events: none;
+}
+
+.gpp-progress__fill {
+	width: 100%;
+	height: 100%;
+	background: var(--gpp-progress-color);
+	transform: scaleX(0);
+	transform-origin: left center;
+	will-change: transform;
+}

@@ -1,0 +1,38 @@
+{
+  "name": "mmm-googlephotospicker",
+  "version": "1.0.0",
+  "description": "A full-screen photo slideshow for MagicMirror² using photos you pick in Google Photos. Works with Google's Photos Picker API, so it keeps working after the 2025 Library API changes.",
+  "main": "MMM-GooglePhotosPicker.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0"
+  },
+  "keywords": [
+    "MagicMirror",
+    "MagicMirror²",
+    "module",
+    "google photos",
+    "photos",
+    "slideshow",
+    "background"
+  ],
+  "author": "Justin Shultz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Justin-Shultz/MMM-GooglePhotosPicker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Justin-Shultz/MMM-GooglePhotosPicker/issues"
+  },
+  "homepage": "https://github.com/Justin-Shultz/MMM-GooglePhotosPicker#readme",
+  "scripts": {
+    "lint": "eslint",
+    "lint:fix": "eslint --fix"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

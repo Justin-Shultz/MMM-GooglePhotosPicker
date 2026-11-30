@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "interval": {
+      "type": "string",
+      "enum": ["15s", "30s", "1m", "2m", "3m", "5m", "10m", "15m", "30m", "1h", "2h", "4h", "daily"],
+      "default": "2m",
+      "description": "How long each photo stays up. \"daily\" changes at midnight."
+    },
+    "transition": {
+      "type": "string",
+      "enum": ["fade", "slide", "zoom", "none"],
+      "default": "fade"
+    },
+    "transitionDuration": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 1500,
+      "description": "Transition length in milliseconds"
+    },
+    "fit": {
+      "type": "string",
+      "enum": ["cover", "contain"],
+      "default": "cover",
+      "description": "cover fills the screen (crops edges); contain shows the whole photo with black bars"
+    },
+    "shuffle": {
+      "type": "boolean",
+      "default": true
+    },
+    "order": {
+      "type": "string",
+      "enum": ["newest", "oldest", "added"],
+      "default": "newest",
+      "description": "Order used when shuffle is off"
+    },
+    "showDateTaken": {
+      "type": "boolean",
+      "default": true
+    },
+    "dateFormat": {
+      "type": "object",
+      "default": { "year": "numeric", "month": "long", "day": "numeric" },
+      "description": "Intl.DateTimeFormat options for the date taken"
+    },
+    "showCamera": {
+      "type": "boolean",
+      "default": false
+    },
+    "showFileName": {
+      "type": "boolean",
+      "default": false
+    },
+    "captionPosition": {
+      "type": "string",
+      "enum": ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"],
+      "default": "top-center"
+    },
+    "showProgressBar": {
+      "type": "boolean",
+      "default": true,
+      "description": "Thin bar along the bottom that fills over each photo's time"
+    },
+    "dimming": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.25,
+      "description": "0 to 1; darkens photos so text on top stays readable"
+    },
+    "dataPath": {
+      "type": "string",
+      "default": "~/.mmm-googlephotospicker",
+      "description": "Where sign-in tokens and downloaded photos are kept"
+    },
+    "downloadWidth": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 3840
+    },
+    "downloadHeight": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2160
+    }
+  }
+}

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror Photos</title>
+<style>
+	:root {
+		--bg: #101214;
+		--panel: #1a1d21;
+		--line: #2c3137;
+		--text: #e8eaed;
+		--muted: #9aa0a6;
+		--accent: #8ab4f8;
+		--danger: #f28b82;
+		--ok: #81c995;
+		color-scheme: dark;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		background: var(--bg);
+		color: var(--text);
+		font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	}
+	main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+	h1 { font-size: 1.5rem; font-weight: 500; margin: 0 0 4px; }
+	h2 { font-size: 1.1rem; font-weight: 500; margin: 0 0 12px; }
+	p { margin: 0 0 12px; }
+	.sub { color: var(--muted); margin-bottom: 24px; }
+	section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+	label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 4px; }
+	input[type=text], input[type=password] {
+		width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+		background: #0c0e10; color: var(--text); font: inherit;
+	}
+	.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
+	button, .button {
+		appearance: none; border: 1px solid var(--line); background: #24282d; color: var(--text);
+		padding: 9px 16px; border-radius: 999px; font: inherit; cursor: pointer; text-decoration: none; display: inline-block;
+	}
+	button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: #0b1b33; font-weight: 500; }
+	button.danger { color: var(--danger); }
+	button:disabled { opacity: 0.5; cursor: default; }
+	.status { display: inline-flex; align-items: center; gap: 8px; }
+	.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+	.dot.ok { background: var(--ok); }
+	.error { color: var(--danger); }
+	.muted { color: var(--muted); }
+	code { background: #0c0e10; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; word-break: break-all; }
+	details { margin-top: 12px; }
+	summary { cursor: pointer; color: var(--accent); }
+	ol { padding-left: 20px; margin: 8px 0; }
+	ol li { margin-bottom: 6px; }
+	.progress { height: 6px; background: #0c0e10; border-radius: 3px; overflow: hidden; margin-top: 12px; }
+	.progress > div { height: 100%; background: var(--accent); width: 0; transition: width 0.3s; }
+	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 16px; }
+	.tile { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #0c0e10; }
+	.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+	.tile .date { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 4px; font-size: 0.75rem;
+		background: linear-gradient(transparent, rgb(0 0 0 / 75%)); }
+	.tile button { position: absolute; top: 4px; right: 4px; padding: 2px 9px; font-size: 0.8rem; background: rgb(0 0 0 / 65%);
+		border-color: transparent; color: #fff; }
+	.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Mirror Photos</h1>
+	<p class="sub">Pick photos from Google Photos for the MagicMirror slideshow. They're downloaded to the mirror, so they keep showing even if Google is offline.</p>
+
+	<!-- Google connection -->
+	<section id="google">
+		<h2>Google Photos connection</h2>
+		<div class="status"><span class="dot" id="gDot"></span><span id="gStatus">Checking…</span></div>
+		<p class="error hidden" id="gError"></p>
+
+		<div id="clientForm" class="hidden">
+			<details id="clientHelp">
+				<summary>How to get a client ID (one-time, about 5 minutes)</summary>
+				<ol>
+					<li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create a project (any name).</li>
+					<li>APIs &amp; Services → Library → enable <b>Photos Picker API</b>.</li>
+					<li>APIs &amp; Services → OAuth consent screen: choose <b>External</b>, fill in the app name and your email, and add yourself as a test user.
+						Then click <b>Publish app</b>: in "Testing" mode Google signs you out every 7 days.</li>
+					<li>Credentials → Create credentials → <b>OAuth client ID</b> → type <b>Web application</b>.</li>
+					<li>Under Authorized redirect URIs add: <code id="suggestedRedirect"></code></li>
+					<li>Copy the client ID and secret into the boxes below.</li>
+				</ol>
+			</details>
+			<label for="clientId">Client ID</label>
+			<input type="text" id="clientId" autocomplete="off" spellcheck="false">
+			<label for="clientSecret">Client secret</label>
+			<input type="password" id="clientSecret" autocomplete="off" placeholder="">
+			<label for="redirectUri">Redirect URI (must match what you added in Google Cloud)</label>
+			<input type="text" id="redirectUri" autocomplete="off" spellcheck="false">
+			<div class="row">
+				<button class="primary" id="saveClient">Save</button>
+				<button id="cancelClient" class="hidden">Cancel</button>
+			</div>
+		</div>
+
+		<div id="connectArea" class="hidden">
+			<div class="row">
+				<button class="primary" id="connect">Connect Google Photos</button>
+				<button id="editClient">Change client ID</button>
+			</div>
+			<details id="pasteBox">
+				<summary>Signing in from a phone or another computer?</summary>
+				<p class="muted" style="margin-top:8px">After you approve access, Google sends you to a <code>localhost</code> address that won't load on this device.
+					That's expected: copy the whole address from the address bar and paste it here.</p>
+				<input type="text" id="pastedUrl" placeholder="http://localhost:8080/MMM-GooglePhotosPicker/api/auth/callback?state=…&code=…">
+				<div class="row"><button class="primary" id="exchange">Finish connecting</button></div>
+			</details>
+		</div>
+
+		<div id="connectedArea" class="hidden">
+			<div class="row">
+				<button id="disconnect" class="danger">Disconnect</button>
+				<button id="editClient2">Change client ID</button>
+			</div>
+		</div>
+	</section>
+
+	<!-- Import -->
+	<section id="importSection">
+		<h2>Add photos</h2>
+		<p class="muted">Opens Google's photo picker. Choose as many photos as you like, then tap <b>Done</b>. You can come back and add more any time; photos you already added are skipped.</p>
+		<div class="row">
+			<button class="primary" id="startImport" disabled>Add photos from Google Photos</button>
+			<a class="button hidden" id="openPicker" target="_blank" rel="noopener">Open Google Photos again</a>
+			<button class="hidden" id="cancelImport">Cancel</button>
+		</div>
+		<p id="importMessage" class="muted" style="margin-top:12px"></p>
+		<div class="progress hidden" id="importProgress"><div></div></div>
+	</section>
+
+	<!-- Library -->
+	<section>
+		<h2>On the mirror <span class="muted" id="count"></span></h2>
+		<div class="row" style="margin-top:0">
+			<button class="danger" id="clearAll" disabled>Remove all</button>
+		</div>
+		<div class="grid" id="grid"></div>
+	</section>
+</main>
+
+<script>
+	const base = location.pathname.replace(/\/+$/, "").replace(/\/index\.html$/, "");
+	const $ = (id) => document.getElementById(id);
+	let status = null;
+	let pollTimer = null;
+	let editingClient = false;
+
+	async function api (method, path, body) {
+		const response = await fetch(`${base}/api/${path}`, {
+			method,
+			headers: body ? { "Content-Type": "application/json" } : {},
+			body: body ? JSON.stringify(body) : undefined
+		});
+		const data = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(data.error || `${response.status} ${response.statusText}`);
+		return data;
+	}
+
+	function show (el, visible) {
+		el.classList.toggle("hidden", !visible);
+	}
+
+	function showError (message) {
+		$("gError").textContent = message || "";
+		show($("gError"), Boolean(message));
+	}
+
+	async function refreshStatus () {
+		status = await api("GET", "status");
+		const suggested = `http://localhost:${location.port || 80}${base}/api/auth/callback`;
+		$("suggestedRedirect").textContent = status.redirectUri || suggested;
+
+		const needClient = !status.clientConfigured || editingClient;
+		show($("clientForm"), needClient);
+		show($("cancelClient"), editingClient && status.clientConfigured);
+		show($("connectArea"), !needClient && !status.connected);
+		show($("connectedArea"), !needClient && status.connected);
+		$("clientHelp").open = !status.clientConfigured;
+		if (needClient) {
+			$("clientId").value = status.clientId;
+			$("clientSecret").placeholder = status.clientConfigured ? "(unchanged)" : "";
+			$("redirectUri").value = status.redirectUri || suggested;
+		}
+
+		$("gDot").classList.toggle("ok", status.connected);
+		$("gStatus").textContent = status.connected
+			? `Connected${status.email ? ` as ${status.email}` : ""}`
+			: status.clientConfigured ? "Not connected" : "Not set up yet";
+		showError(status.lastError);
+		$("startImport").disabled = !status.connected;
+	}
+
+	async function refreshPhotos () {
+		const photos = await api("GET", "photos");
+		photos.sort((a, b) => (Date.parse(b.takenAt || b.addedAt) || 0) - (Date.parse(a.takenAt || a.addedAt) || 0));
+		$("count").textContent = `(${photos.length})`;
+		$("clearAll").disabled = photos.length === 0;
+
+		const grid = $("grid");
+		grid.replaceChildren(...photos.map((photo) => {
+			const tile = document.createElement("div");
+			tile.className = "tile";
+			const img = document.createElement("img");
+			img.loading = "lazy";
+			img.src = photo.thumbUrl || photo.url;
+			img.alt = "";
+			tile.appendChild(img);
+			if (photo.takenAt) {
+				const date = document.createElement("div");
+				date.className = "date";
+				date.textContent = new Date(photo.takenAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+				tile.appendChild(date);
+			}
+			const remove = document.createElement("button");
+			remove.textContent = "✕";
+			remove.title = "Remove from mirror";
+			remove.onclick = async () => {
+				remove.disabled = true;
+				try {
+					await api("DELETE", `photos/${encodeURIComponent(photo.id)}`);
+					tile.remove();
+					$("count").textContent = `(${grid.children.length})`;
+				} catch (error) {
+					alert(error.message);
+					remove.disabled = false;
+				}
+			};
+			tile.appendChild(remove);
+			return tile;
+		}));
+	}
+
+	function renderImport (s) {
+		const running = s.state === "waiting" || s.state === "downloading";
+		$("importMessage").textContent = s.message || "";
+		$("importMessage").classList.toggle("error", s.state === "failed");
+		$("startImport").disabled = running || !status?.connected;
+		show($("cancelImport"), running);
+		show($("openPicker"), s.state === "waiting" && Boolean(s.pickerUri));
+		if (s.pickerUri) $("openPicker").href = s.pickerUri;
+		show($("importProgress"), s.state === "downloading" && s.total > 0);
+		$("importProgress").firstElementChild.style.width = s.total ? `${((s.downloaded + s.skipped) / s.total) * 100}%` : "0";
+		return running;
+	}
+
+	async function pollImport () {
+		clearTimeout(pollTimer);
+		try {
+			const s = await api("GET", "import");
+			const running = renderImport(s);
+			if (running) {
+				pollTimer = setTimeout(pollImport, 2000);
+			} else if (s.state === "completed") {
+				await refreshPhotos();
+			}
+		} catch (error) {
+			$("importMessage").textContent = error.message;
+		}
+	}
+
+	$("saveClient").onclick = async () => {
+		try {
+			await api("PUT", "client", {
+				clientId: $("clientId").value,
+				clientSecret: $("clientSecret").value,
+				redirectUri: $("redirectUri").value
+			});
+			$("clientSecret").value = "";
+			editingClient = false;
+			await refreshStatus();
+		} catch (error) {
+			showError(error.message);
+		}
+	};
+
+	const editClient = () => {
+		editingClient = true;
+		refreshStatus();
+	};
+	$("editClient").onclick = editClient;
+	$("editClient2").onclick = editClient;
+	$("cancelClient").onclick = () => {
+		editingClient = false;
+		refreshStatus();
+	};
+
+	$("connect").onclick = async () => {
+		// Open the tab right away (inside the click) so phones don't block it as a pop-up.
+		const tab = window.open("about:blank", "_blank");
+		try {
+			const { url } = await api("GET", "auth/url");
+			if (tab) tab.location = url;
+			else location.href = url;
+			$("pasteBox").open = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+		} catch (error) {
+			tab?.close();
+			showError(error.message);
+		}
+	};
+
+	$("exchange").onclick = async () => {
+		try {
+			await api("POST", "auth/exchange", { url: $("pastedUrl").value });
+			$("pastedUrl").value = "";
+			await refreshStatus();
+		} catch (error) {
+			showError(error.message);
+		}
+	};
+
+	$("disconnect").onclick = async () => {
+		if (!confirm("Disconnect Google Photos? Photos already on the mirror stay.")) return;
+		await api("POST", "auth/disconnect");
+		await refreshStatus();
+	};
+
+	$("startImport").onclick = async () => {
+		const tab = window.open("about:blank", "_blank");
+		try {
+			const s = await api("POST", "import");
+			if (tab && s.pickerUri) tab.location = s.pickerUri;
+			renderImport(s);
+			pollTimer = setTimeout(pollImport, 2000);
+		} catch (error) {
+			tab?.close();
+			$("importMessage").textContent = error.message;
+			$("importMessage").classList.add("error");
+			refreshStatus();
+		}
+	};
+
+	$("cancelImport").onclick = async () => {
+		renderImport(await api("DELETE", "import"));
+		setTimeout(pollImport, 500);
+	};
+
+	$("clearAll").onclick = async () => {
+		if (!confirm("Remove every photo from the mirror? (They stay in Google Photos.)")) return;
+		await api("DELETE", "photos");
+		await refreshPhotos();
+	};
+
+	// When the user comes back from the Google sign-in tab, pick up the new state.
+	document.addEventListener("visibilitychange", () => {
+		if (document.visibilityState === "visible") refreshStatus().catch(() => {});
+	});
+
+	(async () => {
+		try {
+			await refreshStatus();
+			await refreshPhotos();
+			await pollImport();
+		} catch (error) {
+			showError(`Can't reach the mirror: ${error.message}`);
+		}
+	})();
+</script>
+</body>
+</html>
