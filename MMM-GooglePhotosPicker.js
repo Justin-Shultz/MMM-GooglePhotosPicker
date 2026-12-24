@@ -12,7 +12,9 @@ Module.register("MMM-GooglePhotosPicker", {
 		interval: "2m",
 		transition: "fade", // "fade", "slide", "zoom" or "none"
 		transitionDuration: 1500, // ms
-		fit: "cover", // "cover" fills the screen (crops edges), "contain" shows the whole photo
+		fit: "cover", // "cover" fills the screen (crops edges), "contain" shows the whole photo,
+		// "auto" decides per photo: cover, unless that would crop more than maxCrop
+		maxCrop: 0.2, // with fit "auto": the largest share of a photo (0 – 1) that may be cropped
 		shuffle: true,
 		order: "newest", // when shuffle is false: "newest", "oldest" or "added"
 
@@ -147,6 +149,15 @@ Module.register("MMM-GooglePhotosPicker", {
 			this.queue = this.queue.filter((p) => p.id !== photo.id);
 			this.timer = setTimeout(() => this.advance(), 1000);
 			return;
+		}
+
+		if (this.config.fit === "auto") {
+			// Crop only photos close to the screen's shape; show the rest whole.
+			const screenRatio = (layer.clientWidth || window.innerWidth) / (layer.clientHeight || window.innerHeight);
+			const photoRatio = layer.naturalWidth / layer.naturalHeight;
+			const crop = 1 - Math.min(photoRatio / screenRatio, screenRatio / photoRatio);
+			const maxCrop = Math.min(1, Math.max(0, Number(this.config.maxCrop) || 0));
+			layer.style.objectFit = crop > maxCrop ? "contain" : "cover";
 		}
 
 		const previous = this.layers[this.activeLayer];

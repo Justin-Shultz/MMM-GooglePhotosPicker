@@ -1,6 +1,6 @@
 {
   "name": "mmm-googlephotospicker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A full-screen photo slideshow for MagicMirror² using photos you pick in Google Photos. Works with Google's Photos Picker API, so it keeps working after the 2025 Library API changes.",
   "main": "MMM-GooglePhotosPicker.js",
   "type": "commonjs",

@@ -104,7 +104,8 @@ Restart MagicMirror afterwards.
 | `interval` | `"2m"` | How long each photo stays up: `15s`, `30s`, `1m`, `2m`, `3m`, `5m`, `10m`, `15m`, `30m`, `1h`, `2h`, `4h` or `daily` (changes at midnight). A number means seconds. |
 | `transition` | `"fade"` | `fade`, `slide`, `zoom` or `none`. |
 | `transitionDuration` | `1500` | Transition length in milliseconds. |
-| `fit` | `"cover"` | `cover` fills the screen (crops edges); `contain` shows the whole photo with black bars. |
+| `fit` | `"cover"` | `cover` fills the screen (crops edges); `contain` shows the whole photo with black bars; `auto` decides per photo: `cover`, unless that would crop more than `maxCrop`, then `contain`. |
+| `maxCrop` | `0.2` | With `fit: "auto"`: the largest share of a photo (0 to 1) that may be cropped. On a 16:9 screen, 0.2 fills the screen with 16:9 and 3:2 photos and shows 4:3 and portrait photos whole. |
 | `shuffle` | `true` | Random order. |
 | `order` | `"newest"` | When `shuffle` is off: `newest`, `oldest` (by date taken) or `added`. |
 | `showDateTaken` | `true` | Show the date the photo was taken. |

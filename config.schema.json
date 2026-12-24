@@ -21,9 +21,16 @@
     },
     "fit": {
       "type": "string",
-      "enum": ["cover", "contain"],
+      "enum": ["cover", "contain", "auto"],
       "default": "cover",
-      "description": "cover fills the screen (crops edges); contain shows the whole photo with black bars"
+      "description": "cover fills the screen (crops edges); contain shows the whole photo with black bars; auto picks per photo, using maxCrop"
+    },
+    "maxCrop": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.2,
+      "description": "With fit \"auto\": the largest share of a photo (0 to 1) that may be cropped. Photos that would lose more are shown whole."
     },
     "shuffle": {
       "type": "boolean",
